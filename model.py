@@ -141,7 +141,8 @@ class SignalProp(torch.nn.Module):
         with g.local_scope():
             # init level 0 with ground truth features
             g.ndata['nf'] = nf
-            g.ndata['new_nf'] = torch.zeros(g.num_nodes(), self.out_nf, device='cuda', dtype=nf.dtype)
+            g.ndata['new_nf'] = torch.zeros(
+                g.num_nodes(), self.out_nf, device=nf.device, dtype=nf.dtype)
             g.apply_nodes(self.node_skip_level_o, ts['pi_nodes'])
 
             def prop_net(nodes, groundtruth):

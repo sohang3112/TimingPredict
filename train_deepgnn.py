@@ -8,6 +8,7 @@ import argparse
 import os
 from sklearn.metrics import r2_score
 import tee
+from device import DEVICE, synchronize
 
 from data_homograph import data_train, data_test
 from model import DeepGCNII
@@ -25,20 +26,20 @@ def test(model):    # at
     with torch.no_grad():
         print('======= Training dataset ======')
         for k, g in data_train.items():
-            torch.cuda.synchronize()
+            synchronize()
             time_s = time.time()
             pred = model(g)[:, :4]
-            torch.cuda.synchronize()
+            synchronize()
             time_t = time.time()
             truth = g.ndata['n_atslew'][:, :4]
             print(k, r2_score(pred.cpu().numpy().reshape(-1),
                               truth.cpu().numpy().reshape(-1)), '\ttime', time_t - time_s)
         print('======= Test dataset ======')
         for k, g in data_test.items():
-            torch.cuda.synchronize()
+            synchronize()
             time_s = time.time()
             pred = model(g)[:, :4]
-            torch.cuda.synchronize()
+            synchronize()
             time_t = time.time()
             truth = g.ndata['n_atslew'][:, :4]
             print(k, r2_score(pred.cpu().numpy().reshape(-1),
@@ -98,7 +99,7 @@ def train(model, args):
 if __name__ == '__main__':
     args = parser.parse_args()
     model = DeepGCNII(n_layers=args.nlayers)
-    model.cuda()
+    model.to(DEVICE)
     if args.save_to:
         print('saving logs and models to ./checkpoints/{}'.format(args.save_to))
         os.makedirs('./checkpoints/{}'.format(args.save_to))  # exist not ok

@@ -2,6 +2,7 @@ import torch
 import dgl
 import random
 import time
+from device import DEVICE, synchronize
 
 random.seed(8026728)
 
@@ -10,14 +11,14 @@ available_data = 'blabla usb_cdc_core BM64 jpeg_encoder salsa20 usbf_device aes1
 train_data_keys = random.sample(available_data, 14)
 
 def gen_topo(g_hetero):
-    torch.cuda.synchronize()
+    synchronize()
     time_s = time.time()
     na, nb = g_hetero.edges(etype='net_out', form='uv')
     ca, cb = g_hetero.edges(etype='cell_out', form='uv')
     g = dgl.graph((torch.cat([na, ca]).cpu(), torch.cat([nb, cb]).cpu()))
     topo = dgl.topological_nodes_generator(g)
-    ret = [t.cuda() for t in topo]
-    torch.cuda.synchronize()
+    ret = [t.to(DEVICE) for t in topo]
+    synchronize()
     time_e = time.time()
     return ret, time_e - time_s
 
@@ -25,12 +26,12 @@ def gen_homobigraph_with_features(g_hetero):
     # for DeepGCNII baseline
     na, nb = g_hetero.edges(etype='net_out', form='uv')
     ca, cb = g_hetero.edges(etype='cell_out', form='uv')
-    ne = torch.cat([torch.tensor([[0., 1., 0., 0., 0., 0., 0., 0., 0., 0.]]).expand(len(na), 10).cuda(),
+    ne = torch.cat([torch.tensor([[0., 1., 0., 0., 0., 0., 0., 0., 0., 0.]], device=DEVICE).expand(len(na), 10),
                     g_hetero.edges['net_out'].data['ef']], dim=1)
     ce = g_hetero.edges['cell_out'].data['ef'][:, 120:512].reshape(len(ca), 2*4, 49)
-    ce = torch.cat([torch.tensor([[1., 0.]]).expand(len(ca), 2).cuda(),
+    ce = torch.cat([torch.tensor([[1., 0.]], device=DEVICE).expand(len(ca), 2),
                     torch.mean(ce, dim=2),
-                    torch.zeros(len(ca), 2).cuda()], dim=1)
+                    torch.zeros(len(ca), 2, device=DEVICE)], dim=1)
     g = dgl.graph((torch.cat([na, ca, nb, cb]), torch.cat([nb, cb, na, ca])))
     g.ndata['nf'] = g_hetero.ndata['nf']
     g.ndata['n_atslew'] = g_hetero.ndata['n_atslew']
@@ -39,7 +40,7 @@ def gen_homobigraph_with_features(g_hetero):
 
 data = {}
 for k in available_data:
-    g = dgl.load_graphs('data/8_rat/{}.graph.bin'.format(k))[0][0].to('cuda')
+    g = dgl.load_graphs('data/8_rat/{}.graph.bin'.format(k))[0][0].to(DEVICE)
     g.ndata['n_net_delays_log'] = torch.log(0.0001 + g.ndata['n_net_delays']) + 7.6
     invalid_nodes = torch.abs(g.ndata['n_ats']) > 1e20   # ignore all uninitialized stray pins
     g.ndata['n_ats'][invalid_nodes] = 0

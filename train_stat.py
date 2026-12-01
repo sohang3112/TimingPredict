@@ -1,6 +1,7 @@
 import torch
 import torch.nn.functional as F
 import random
+from device import DEVICE
 
 from data_stat import data_train, data_test, num_input_features, num_outputs
 from model import MLP
@@ -8,7 +9,7 @@ from model import MLP
 from sklearn.metrics import r2_score
 
 model = MLP(num_input_features, 64, 128, 128, 128, 64, 32, num_outputs)
-model.cuda()
+model.to(DEVICE)
 
 def test(model):
     with torch.no_grad():
@@ -48,6 +49,7 @@ def train(model):
             print('saved model')
 
 if __name__ == '__main__':
-    model.load_state_dict(torch.load('./checkpoints/04_netstat_largermlp/6899.pth'))
+    model.load_state_dict(torch.load(
+        './checkpoints/04_netstat_largermlp/6899.pth', map_location=DEVICE))
     test(model)
     # train(model)

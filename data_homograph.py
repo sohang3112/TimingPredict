@@ -1,4 +1,5 @@
 import torch
+from device import DEVICE
 
 def gen_homograph():
     from data_graph import data_train, data_test, gen_homobigraph_with_features
@@ -12,7 +13,11 @@ def gen_homograph():
 
     torch.save([data_train, data_test], './data/7_homotest/train_test.pt')
 
-data_train, data_test = torch.load('./data/7_homotest/train_test.pt')
+data_train, data_test = torch.load(
+    './data/7_homotest/train_test.pt', map_location=DEVICE)
+for data in (data_train, data_test):
+    for key, graph in data.items():
+        data[key] = graph.to(DEVICE)
     
 if __name__ == '__main__':
     # gen_homograph()

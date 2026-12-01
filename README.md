@@ -12,10 +12,16 @@ Then, download our pre-trained weight [here](https://disk.pku.edu.cn:443/link/29
 Finally, run the following command:
 
 ``` shell
-python3 train_gnn.py --test_iter 15799 --checkpoint 08_atcd_specul
+TIMINGPREDICT_DEVICE=cpu python3 train_gnn.py --test_iter 15799 --checkpoint 08_atcd_specul
 ```
 
 This prints two tables indicating the net delay and arrival time prediction results, same as that in our paper.
+The device defaults to CUDA when available and CPU otherwise. Set
+`TIMINGPREDICT_DEVICE` to `cpu`, `cuda`, or a CUDA device such as `cuda:0` to
+override this in one place. For example, omit the variable above to use the
+automatic selection, or set it to `cuda:0` to force a particular GPU.
+CUDA selection requires a CUDA-enabled PyTorch installation; `pyproject.toml`
+currently specifies the CPU-only PyTorch build.
 
 ### Code structure
 `data_graph.py`: the data reader and pre-processor.

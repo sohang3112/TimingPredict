@@ -9,6 +9,7 @@ import argparse
 import os
 from sklearn.metrics import r2_score
 import tee
+from device import DEVICE, synchronize
 
 from data_graph import data_train, data_test
 from model import TimingGCN
@@ -32,17 +33,17 @@ parser.add_argument(
     help='Disable ground-truth breakdown in training (default enabled)')
 
 model = TimingGCN()
-model.cuda()
+model.to(DEVICE)
 
 def test(model):    # at
     model.eval()
     with torch.no_grad():
         def test_dict(data):
             for k, (g, ts) in data.items():
-                torch.cuda.synchronize()
+                synchronize()
                 time_s = time.time()
                 pred = model(g, ts, groundtruth=False)[2][:, :4]
-                torch.cuda.synchronize()
+                synchronize()
                 time_t = time.time()
                 truth = g.ndata['n_atslew'][:, :4]
                 # notice: there is a typo in the parameter order of r2 calculator.
@@ -156,7 +157,9 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if args.test_iter:
         assert args.checkpoint, 'no checkpoint dir specified'
-        model.load_state_dict(torch.load('./checkpoints/{}/{}.pth'.format(args.checkpoint, args.test_iter)))
+        model.load_state_dict(torch.load(
+            './checkpoints/{}/{}.pth'.format(args.checkpoint, args.test_iter),
+            map_location=DEVICE))
         test(model)
         test_netdelay(model)
         

@@ -1,11 +1,13 @@
 import torch
 import random
+from device import DEVICE
 
 random.seed(8026728)
 
 available_data = 'blabla usb_cdc_core BM64 jpeg_encoder salsa20 usbf_device aes128 wbqspiflash aes192 cic_decimator xtea aes256 des spm y_huff aes_cipher picorv32a synth_ram zipdiv genericfir usb'.split()
 
-data = {k: list(map(lambda t: t.to('cuda'), torch.load('data/4_netstat/{}.netstat.pt'.format(k))))
+data = {k: list(map(lambda t: t.to(DEVICE), torch.load(
+            'data/4_netstat/{}.netstat.pt'.format(k), map_location=DEVICE)))
         for k in available_data}
 
 for k, (x, y) in data.items():
