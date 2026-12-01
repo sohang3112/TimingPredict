@@ -2,12 +2,14 @@
 
 ## Purpose and minimal claim
 
-Build a **lightweight 1-D CNN** that predicts endpoint arrival time / slack from a
-fixed-size, timing-aware representation of each endpoint's fan-in cone.  It is
-not a drop-in convolution over the arbitrary netlist graph: a deterministic
-graph-to-sequence (or graph-to-small-tensor) adapter is required first.  The
-comparison must therefore cover accuracy *and* end-to-end cost: parameter count,
-MACs, model size, CPU latency, and peak RSS.
+Build a **lightweight 1-D CNN** that predicts endpoint arrival time from a
+fixed-size, timing-aware representation of each endpoint's fan-in cone. Slack
+prediction is outside this experiment's scope unless a separate non-leaky slack
+target is defined and validated. This is not a drop-in convolution over the
+arbitrary netlist graph: a deterministic graph-to-sequence (or
+graph-to-small-tensor) adapter is required first. The comparison must therefore
+cover accuracy *and* end-to-end cost: parameter count, MACs, model size, CPU
+latency, and peak RSS.
 
 The immediate, showable status is already defensible: the released GNN checkpoint
 reproduces the paper's reported R2 values (see `BASELINE_REPRO_NOTES.md`).  The

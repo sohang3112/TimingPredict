@@ -10,21 +10,20 @@ run the bounded smoke and fixed-split CNN experiments.
 The following work has already been run and recorded in
 [`WORKLOG.md`](WORKLOG.md):
 
-| README section           | Status             | Completed scope                                                                                              |
-| ------------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------ |
-| 1. GNN baseline          | Complete           | Both the 7-design test and 14-design training profiler runs.                                                 |
-| 2. Adapter validation    | Complete           | Adapter contract tests and deterministic cache checks.                                                       |
-| 3. Fixed-split caches    | Complete           | Deterministic caches built for all 21 designs.                                                               |
-| 4. CNN tests             | Complete           | All CNN-model tests passed.                                                                                  |
-| 5. Smoke experiment      | Complete           | Two-design training (`cic_decimator`, `usb`) evaluated on `spm`.                                             |
-| 6. All-design experiment | Partially complete | Full 14/7 split runs recorded for seeds 8026728 and 8026730; seed 8026729 and final comparison remain.        |
+| README section           | Status   | Completed scope                                                                                      |
+| ------------------------ | -------- | ---------------------------------------------------------------------------------------------------- |
+| 1. GNN baseline          | Complete | Both the 7-design test and 14-design training profiler runs.                                         |
+| 2. Adapter validation    | Complete | Adapter contract tests and deterministic cache checks.                                               |
+| 3. Fixed-split caches    | Complete | Deterministic caches built for all 21 designs.                                                       |
+| 4. CNN tests             | Complete | All CNN-model tests passed.                                                                          |
+| 5. Smoke experiment      | Complete | Two-design training (`cic_decimator`, `usb`) evaluated on `spm`.                                     |
+| 6. All-design experiment | Complete | Full 14/7 split runs for three seeds and a phase-aware final comparison.                              |
 
-**Resume with section 6 finalization.** The full cache build and a fixed-split
-CNN run have already been recorded below; do not rebuild caches unless their
-source data or adapter changes. See [`INTERPRETATION.md`](INTERPRETATION.md)
-for what the current scores support, [`TODO_MINIMUM.md`](TODO_MINIMUM.md) for
-the remaining work needed for a defensible minimal comparison, and
-[`TODO_LATER.md`](TODO_LATER.md) for optional follow-up research.
+**Section 6 is complete.** The full cache build and fixed-split CNN runs are
+recorded below; do not rebuild caches unless their source data or adapter
+changes. See [`INTERPRETATION.md`](INTERPRETATION.md) for the comparison and
+its accuracy judgment, and [`TODO_LATER.md`](TODO_LATER.md) for optional
+follow-up research.
 
 The commands require:
 
@@ -222,8 +221,8 @@ UV_CACHE_DIR=/tmp/timingpredict-uv-cache \
   --output cnn/artifacts/cnn_full_seed_8026728.json
 ```
 
-For the three-seed result called for by the plan, repeat that exact command
-twice, changing only these final options:
+The three recorded runs use the same command and fixed 14/7 design lists;
+change only these final options to reproduce the runs:
 
 ```text
 --seed 8026729 --output cnn/artifacts/cnn_full_seed_8026729.json
@@ -233,18 +232,26 @@ twice, changing only these final options:
 Compare each CNN JSON with `baseline_resources_test.json` using the matching
 `r2_compatibility` or `r2_standard` field—never mix the two. Cache extraction
 time and size are in each design's `*.data-card.json`; the profiler JSON gives
-the GNN load/preparation/inference boundaries. The current scripts do not yet
-automate the planned multi-seed aggregation, sequence-length/channel ablations,
-or final comparison-table generation.
+the GNN load/preparation/inference boundaries. Generate the finished accuracy
+and resource tables from these artifacts with:
 
-The two recorded run manifests list all 14 training and all 7 held-out designs,
-so they are full fixed-split runs despite the static `method` string in their
-JSON saying "smoke run". That string is inaccurate; use the commands and the
-`train_designs`/`test_designs` lists to identify their scope.
+```sh
+UV_CACHE_DIR=/tmp/timingpredict-uv-cache uv run --offline \
+  python cnn/summarize_comparison.py
+```
 
-Outputs:
+This finalization does not include sequence-length/channel ablations.
 
-1st seed:
+All three recorded run manifests list the same 14 training and 7 held-out
+designs, so these are full fixed-split runs despite the historical static
+`method` string in the JSON artifacts saying "smoke run". That field is
+inaccurate; use the commands and `train_designs`/`test_designs` lists to
+identify their scope. The `method` field in future output now reports the
+number of supplied training and test design caches.
+
+Outputs for different seeds:
+
+seed 1:
 
 ```bash
 $ UV_CACHE_DIR=/tmp/timingpredict-uv-cache \
@@ -370,6 +377,131 @@ epoch=50 train_mse=0.013900
 ```
 
 2nd seed:
+
+```bash
+UV_CACHE_DIR=/tmp/timingpredict-uv-cache \
+  uv run --offline python cnn/train_cnn.py \
+  --train-cache cnn/cache/blabla.endpoint-cone-v0.pt \
+  --train-cache cnn/cache/usb_cdc_core.endpoint-cone-v0.pt \
+  --train-cache cnn/cache/BM64.endpoint-cone-v0.pt \
+  --train-cache cnn/cache/salsa20.endpoint-cone-v0.pt \
+  --train-cache cnn/cache/aes128.endpoint-cone-v0.pt \
+  --train-cache cnn/cache/wbqspiflash.endpoint-cone-v0.pt \
+  --train-cache cnn/cache/cic_decimator.endpoint-cone-v0.pt \
+  --train-cache cnn/cache/aes256.endpoint-cone-v0.pt \
+  --train-cache cnn/cache/des.endpoint-cone-v0.pt \
+  --train-cache cnn/cache/aes_cipher.endpoint-cone-v0.pt \
+  --train-cache cnn/cache/picorv32a.endpoint-cone-v0.pt \
+  --train-cache cnn/cache/zipdiv.endpoint-cone-v0.pt \
+  --train-cache cnn/cache/genericfir.endpoint-cone-v0.pt \
+  --train-cache cnn/cache/usb.endpoint-cone-v0.pt \
+  --test-cache cnn/cache/jpeg_encoder.endpoint-cone-v0.pt \
+  --test-cache cnn/cache/usbf_device.endpoint-cone-v0.pt \
+  --test-cache cnn/cache/aes192.endpoint-cone-v0.pt \
+  --test-cache cnn/cache/xtea.endpoint-cone-v0.pt \
+  --test-cache cnn/cache/spm.endpoint-cone-v0.pt \
+  --test-cache cnn/cache/y_huff.endpoint-cone-v0.pt \
+  --test-cache cnn/cache/synth_ram.endpoint-cone-v0.pt \
+  --epochs 50 --batch-size 128 --learning-rate 0.001 --seed 8026729 \
+  --output cnn/artifacts/cnn_full_seed_8026729.json
+epoch=1 train_mse=0.168504
+epoch=50 train_mse=0.013720
+{
+  "method": "two-design-or-more endpoint CNN smoke run; not a full fixed-14-design result",
+  "seed": 8026729,
+  "epochs": 50,
+  "batch_size": 128,
+  "learning_rate": 0.001,
+  "train_designs": [
+    "blabla",
+    "usb_cdc_core",
+    "BM64",
+    "salsa20",
+    "aes128",
+    "wbqspiflash",
+    "cic_decimator",
+    "aes256",
+    "des",
+    "aes_cipher",
+    "picorv32a",
+    "zipdiv",
+    "genericfir",
+    "usb"
+  ],
+  "test_designs": [
+    "jpeg_encoder",
+    "usbf_device",
+    "aes192",
+    "xtea",
+    "spm",
+    "y_huff",
+    "synth_ram"
+  ],
+  "train_samples": 34067,
+  "test_samples": 21977,
+  "feature_normaliser_fit": "training valid tokens only",
+  "target_normaliser_fit": "training endpoints only",
+  "parameter_count": 4836,
+  "fp32_parameter_mib": 0.018,
+  "train_seconds": 346.040958,
+  "final_train_mse": 0.01372004,
+  "test_records": [
+    {
+      "design": "jpeg_encoder",
+      "samples": 4422,
+      "inference_seconds": 0.233147,
+      "r2_compatibility": 0.923327,
+      "r2_standard": 0.913808
+    },
+    {
+      "design": "usbf_device",
+      "samples": 4404,
+      "inference_seconds": 0.249409,
+      "r2_compatibility": 0.929022,
+      "r2_standard": 0.9359
+    },
+    {
+      "design": "aes192",
+      "samples": 8096,
+      "inference_seconds": 0.434481,
+      "r2_compatibility": 0.968453,
+      "r2_standard": 0.964734
+    },
+    {
+      "design": "xtea",
+      "samples": 423,
+      "inference_seconds": 0.025526,
+      "r2_compatibility": 0.771766,
+      "r2_standard": 0.842404
+    },
+    {
+      "design": "spm",
+      "samples": 129,
+      "inference_seconds": 0.07176,
+      "r2_compatibility": 0.853443,
+      "r2_standard": 0.777133
+    },
+    {
+      "design": "y_huff",
+      "samples": 2391,
+      "inference_seconds": 0.136217,
+      "r2_compatibility": 0.909403,
+      "r2_standard": 0.930147
+    },
+    {
+      "design": "synth_ram",
+      "samples": 2112,
+      "inference_seconds": 0.114539,
+      "r2_compatibility": -5.743049,
+      "r2_standard": 0.098412
+    }
+  ],
+  "test_total_inference_seconds": 1.265079,
+  "peak_rss_mib": 3123.355
+}
+```
+
+seed 3:
 
 ```bash
 $ UV_CACHE_DIR=/tmp/timingpredict-uv-cache \

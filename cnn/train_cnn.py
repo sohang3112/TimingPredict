@@ -135,8 +135,13 @@ def main() -> None:
             print(f"epoch={epoch + 1} train_mse={losses[-1]:.6f}", flush=True)
     train_seconds = time.perf_counter() - started
     records, inference_seconds = evaluate(model, test_caches, feature_mean, feature_std, target_mean, target_std, args.batch_size)
+    train_cache_noun = "cache" if len(train_caches) == 1 else "caches"
+    test_cache_noun = "cache" if len(test_caches) == 1 else "caches"
     result = {
-        "method": "two-design-or-more endpoint CNN smoke run; not a full fixed-14-design result",
+        "method": (
+            f"endpoint CNN; {len(train_caches)} supplied training design "
+            f"{train_cache_noun}, {len(test_caches)} supplied test design {test_cache_noun}"
+        ),
         "seed": args.seed,
         "epochs": args.epochs,
         "batch_size": args.batch_size,

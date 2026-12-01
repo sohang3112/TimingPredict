@@ -267,10 +267,50 @@ in the log. Subsequent commands and their outputs are captured in
 [`README.md`](README.md):
 
 - The deterministic cache command completed for all 21 designs.
-- Full 14-train/7-test runs were recorded for seeds 8026728 and 8026730. The
-  run output manifests list all split designs; the static `method` field in
-  `train_cnn.py` incorrectly calls these smoke runs.
-- The planned third seed, 8026729, and the final GNN-vs-CNN comparison are
-  still outstanding. The current score interpretation and minimal/later TODOs
-  are in [`INTERPRETATION.md`](INTERPRETATION.md),
-  [`TODO_MINIMUM.md`](TODO_MINIMUM.md), and [`TODO_LATER.md`](TODO_LATER.md).
+- Full 14-train/7-test runs are recorded for seeds 8026728, 8026729, and
+  8026730. Their historical static `method` values say smoke run, but their
+  manifests establish the full split; future runs now report cache counts.
+- The final GNN-vs-CNN comparison and its acceptance judgment are in
+  [`INTERPRETATION.md`](INTERPRETATION.md). The optional work remains in
+  [`TODO_LATER.md`](TODO_LATER.md).
+
+## 2026-12-01 — Fixed-split comparison finalized
+
+### Commands run
+
+```sh
+UV_CACHE_DIR=/tmp/timingpredict-uv-cache uv run --offline \
+  python cnn/summarize_comparison.py
+
+UV_CACHE_DIR=/tmp/timingpredict-uv-cache uv run --offline \
+  python -m py_compile cnn/train_cnn.py cnn/summarize_comparison.py
+
+UV_CACHE_DIR=/tmp/timingpredict-uv-cache uv run --offline \
+  python cnn/test_cnn_model.py
+
+UV_CACHE_DIR=/tmp/timingpredict-uv-cache uv run --offline \
+  python cnn/train_cnn.py \
+  --train-cache cnn/cache/cic_decimator.endpoint-cone-v0.pt \
+  --train-cache cnn/cache/usb.endpoint-cone-v0.pt \
+  --test-cache cnn/cache/spm.endpoint-cone-v0.pt \
+  --epochs 1 --output /tmp/cnn_scope_label_smoke_140e4bf5.json
+
+git diff --check
+```
+
+The summary command reads the three full-run JSON files, the held-out GNN
+profile, each held-out endpoint cache, and all 21 cache data cards. It emits
+the per-design R2/nRMSE/RMSE table, per-design and macro seed variability, and
+separate resource phases. The four-channel target standard deviation is
+computed from the cached target tensor; raw RMSE is derived from the recorded
+standard R2 and that scale. Since the repository does not declare the timing
+unit scale, the report labels RMSE in source `n_ats` numeric units.
+
+Syntax compilation succeeded and all three CNN-model tests passed. The full
+three-seed results fail the stated replacement criterion, especially on
+`synth_ram`; the interpretation explicitly treats this as a negative/preliminary
+result. RSS measurements remain labelled non-equivalent because CNN peaks
+include training with all caches while the GNN measurement is sequential
+held-out profiling. A one-epoch bounded smoke invocation additionally verified
+that future output describes the supplied 2-train/1-test cache scope; it is not
+used as an accuracy result.
