@@ -1,0 +1,4 @@
+# Regenerable measurement and dataset-cache outputs.  Commands that create them
+# are recorded in WORKLOG.md; source, tests, and data cards stay tracked.
+artifacts/
+cache/
